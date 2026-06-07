@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { safeStringify } from "@voltagent/internal";
 import type { Logger as VoltLogger } from "@voltagent/logger";
-import { fetchTarget, hasDiscoveryHit, isOnSale } from "./checkers.js";
+import { getContent, hasDiscoveryHit, isOnSale } from "./checkers.js";
 import { notifyAll } from "./notifier.js";
 import type { MonitorConfig, NotificationMessage, Target, TargetStatus } from "./types.js";
 
@@ -81,7 +81,7 @@ export class TicketMonitor {
     const now = new Date().toISOString();
     status.lastCheckedAt = now;
 
-    const result = await fetchTarget(target);
+    const result = await getContent(target);
     if (!result.ok && result.status === 0) {
       status.state = "error";
       status.error = result.error;

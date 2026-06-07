@@ -23,21 +23,36 @@ if (enabledChannels.length === 0) {
 
 // The deterministic polling loop is the reliable core — it runs with or without an LLM key.
 const monitor = new TicketMonitor(config, logger);
-monitor.start();
 
-// The agent is an optional chat/control surface over the same monitor.
-const agent = buildAgent(monitor, config.eventName);
+// One-shot mode: check every target once and exit. Designed for a scheduled
+// runner (e.g. GitHub Actions cron) that persists state.json between runs.
+const runOnce = process.env.RUN_ONCE === "true" || process.argv.includes("--once");
+if (runOnce) {
+  logger.info("[startup] one-shot mode: checking once and exiting");
+  monitor
+    .checkAll()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      logger.error(`[startup] one-shot check failed: ${err instanceof Error ? err.message : err}`);
+      process.exit(1);
+    });
+} else {
+  monitor.start();
 
-new VoltAgent({
-  agents: { agent },
-  logger,
-  server: honoServer({ port: config.port }),
-});
+  // The agent is an optional chat/control surface over the same monitor.
+  const agent = buildAgent(monitor, config.eventName);
 
-const shutdown = () => {
-  logger.info("[shutdown] stopping monitor");
-  monitor.stop();
-  process.exit(0);
-};
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+  new VoltAgent({
+    agents: { agent },
+    logger,
+    server: honoServer({ port: config.port }),
+  });
+
+  const shutdown = () => {
+    logger.info("[shutdown] stopping monitor");
+    monitor.stop();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}

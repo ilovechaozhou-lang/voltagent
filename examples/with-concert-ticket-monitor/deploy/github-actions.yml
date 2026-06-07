@@ -1,0 +1,78 @@
+# Scheduled ticket monitor — GitHub Actions cron template.
+#
+# HOW TO USE
+#   1. Copy the contents of this example folder to the ROOT of your OWN private
+#      repo (so package.json / src / config.json sit at the repo root).
+#   2. Move this file to .github/workflows/ticket-monitor.yml in that repo.
+#   3. Add your notification secrets in: Settings → Secrets and variables →
+#      Actions → New repository secret (names below).
+#   4. Commit config.json with your real targets (no secrets in it).
+#
+# NOTES
+#   - GitHub cron granularity is ~5 min minimum and scheduled runs can be
+#     delayed under load. For second-level precision right at on-sale time,
+#     run the long-lived daemon instead (see deploy/Dockerfile).
+#   - state.json is carried between runs via a rolling cache key so you are not
+#     re-alerted for something already handled.
+
+name: ticket-monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # every 5 minutes
+  workflow_dispatch: {} # allow manual runs
+
+# Avoid overlapping runs stomping on each other.
+concurrency:
+  group: ticket-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile=false
+
+      # Restore the latest persisted state (most recent matching prefix).
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: ticket-state-${{ github.run_id }}
+          restore-keys: |
+            ticket-state-
+
+      - name: Run one-shot check
+        env:
+          RUN_ONCE: "true"
+          BARK_SERVER_URL: ${{ secrets.BARK_SERVER_URL }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          WECHATWORK_WEBHOOK: ${{ secrets.WECHATWORK_WEBHOOK }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: pnpm start:once
+
+      # Persist updated state under a unique key for the next run to restore.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: ticket-state-${{ github.run_id }}

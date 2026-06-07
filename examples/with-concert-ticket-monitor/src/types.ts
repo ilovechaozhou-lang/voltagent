@@ -33,6 +33,18 @@ export interface Target {
     headers?: Record<string, string>;
     body?: string;
   };
+  /**
+   * Render the page in a headless browser (Playwright) before matching.
+   * Use this for JS-rendered SPA pages where a plain HTTP fetch returns an
+   * empty shell. Presence of this object switches the target to browser mode.
+   * Requires the optional `playwright` dependency + `npx playwright install chromium`.
+   */
+  render?: {
+    /** Wait until this CSS selector appears before reading content. */
+    waitForSelector?: string;
+    /** Extra settle time in ms after load (for late XHR-driven updates). */
+    waitMs?: number;
+  };
   /** Detection rule. If omitted, falls back to global default keywords. */
   signal?: SaleSignal;
   /**
