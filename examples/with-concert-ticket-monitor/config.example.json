@@ -1,0 +1,35 @@
+{
+  "eventName": "赵雷《没有信号》北京鸟巢演唱会",
+  "intervalSeconds": 60,
+  "repeatAlertMinutes": 5,
+  "port": 3141,
+  "defaultSignal": {
+    "onSaleIncludesAny": ["立即购买", "立即预订", "立即抢购", "buy now"],
+    "onSaleExcludesAll": ["即将开售", "敬请期待", "预约", "未开售", "coming soon"]
+  },
+  "targets": [
+    {
+      "label": "大麦-搜索(发现入口)",
+      "url": "https://search.damai.cn/searchajax.html?keyword=%E8%B5%B5%E9%9B%B7%E9%B8%9F%E5%B7%A2&cty=%E5%8C%97%E4%BA%AC",
+      "discovery": {
+        "appearsAny": ["没有信号", "鸟巢", "2026/9/12", "2026-09-12"]
+      }
+    },
+    {
+      "label": "大麦-售票页(占位,替换为真实链接)",
+      "url": "https://detail.damai.cn/item.htm?id=REPLACE_WITH_REAL_ITEM_ID",
+      "signal": {
+        "onSaleIncludesAny": ["立即购买", "立即预订"],
+        "onSaleExcludesAll": ["即将开售", "预约", "敬请期待"]
+      }
+    },
+    {
+      "label": "猫眼-售票页(占位,替换为真实链接)",
+      "url": "https://show.maoyan.com/REPLACE_WITH_REAL_SHOW_PATH",
+      "signal": {
+        "onSaleIncludesAny": ["立即购买", "购票"],
+        "onSaleExcludesAll": ["即将开售", "预约", "敬请期待"]
+      }
+    }
+  ]
+}
